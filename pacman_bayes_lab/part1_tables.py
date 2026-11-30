@@ -123,7 +123,9 @@ def normalize(dist):
     #   1. total = the sum of all values in dist           (hint: sum(dist.values()))
     #   2. build a NEW dict: same keys, each value / total (hint: {k: ... for k, v in dist.items()})
     #   3. return the new dict
-    raise NotImplementedError   # <-- TODO: delete this line and write your code here
+    total = sum(dist.values())
+    normalized_dist = {k: v / total for k, v in dist.items()}
+    return normalized_dist
 
 
 # =============================================================================
@@ -175,7 +177,13 @@ def conditional(variables, joint, query, evidence):
     #          (the row's value for var is row[variables.index(var)])
     #   5.     totals[row[q]] = totals.get(row[q], 0.0) + p
     #   6. return normalize(totals)
-    raise NotImplementedError   # <-- TODO: delete this line and write your code here
+    q = variables.index(query)
+    totals = {}
+    for row, p in joint.items():
+        if any(row[variables.index(var)] != value for var, value in evidence.items()):
+            continue
+        totals[row[q]] = totals.get(row[q], 0.0) + p
+    return normalize(totals)
 
 
 # =============================================================================
