@@ -150,7 +150,9 @@ def node_probability(net, var, value, assignment):
     #      (hint: tuple(assignment[parent] for parent in net[var]["parents"]))
     #   2. p_true = net[var]["cpt"][key]
     #   3. return p_true if value is True, otherwise 1 - p_true
-    raise NotImplementedError   # <-- TODO: delete this line and write your code here
+    key = tuple(assignment[parent] for parent in net[var]["parents"])
+    p_true = net[var]["cpt"][key]
+    return p_true if value else 1 - p_true
 
 
 def joint_probability(net, assignment):
@@ -158,7 +160,10 @@ def joint_probability(net, assignment):
     #   1. p = 1.0
     #   2. for var in net:  multiply p by node_probability(net, var, assignment[var], assignment)
     #   3. return p
-    raise NotImplementedError   # <-- TODO: delete this line and write your code here
+    p = 1.0
+    for var in net:
+        p *= node_probability(net, var, assignment[var], assignment)
+    return p
 
 
 # =============================================================================
@@ -187,7 +192,11 @@ def count_parameters(net):
     # TODO Task 2.3  Steps:
     #   1. for every var in net: k = len(net[var]["parents"]), and that variable needs 2 ** k numbers
     #   2. return the sum of those numbers over all variables
-    raise NotImplementedError   # <-- TODO: delete this line and write your code here
+    total = 0
+    for var in net:
+        k = len(net[var]["parents"])
+        total += 2 ** k
+    return total
 
 
 # =============================================================================
@@ -214,9 +223,16 @@ def count_parameters(net):
 #     slide 59.)
 # =============================================================================
 ANSWER_Q4 = """
-(a)
+(a) One claim is that one you know whether the walls rattled then the Ear does not
+care about the ghost or the fruit. So, the table for Ear got smaller from 8 to 2
+numbers. Another claim is that the Ear and Whiskers do not affect each other so the
+fruit table only needs 1 number instead of 2.
 
-(b)
+(b) The equal pair is P(Ear | Rattle) and P(Ear | Rattle, Ghost) at 0.900. The unequal
+pair is P(Ear) = 0.179 and P(Ear |Ghost) = 0.823. The road from Ghost to Ear goes through
+Rattle. If we don't know whether the walls rattled then the road is open so then the Ghost
+changes the Ear's chance. Once we know the walls rattled then the road is closed so the
+Ghost does nothing to change the Ear's chance.
 
 """
 
