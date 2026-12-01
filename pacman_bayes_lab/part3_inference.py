@@ -149,7 +149,25 @@ def enumeration_ask(net, query, evidence):
     #              total += joint_probability(net, story)
     #          remember total for q_value
     #   3. divide both totals by their sum and return {True: ..., False: ...}
-    raise NotImplementedError   # <-- TODO: delete this line and write your code here
+    hidden = [v for v in net if v != query and v not in evidence]
+    totals = {}
+    
+    for q_value in (True, False):
+        total = 0.0
+    
+        for values in itertools.product([True, False], repeat=len(hidden)):
+            story = dict(evidence)
+            story.update(zip(hidden, values))
+            story[query] = q_value
+
+            total+= joint_probability(net, story)
+
+        totals[q_value] = total
+
+    z = totals[True] + totals[False]
+
+    return {True: totals[True] / z, False:totals[False] / z}
+
 
 
 # =============================================================================
@@ -204,7 +222,18 @@ def multiply(f, g):
     #   5.     f_key = tuple(a[v] for v in f.variables)    and the same for g_key
     #   6.     table[values] = f.table[f_key] * g.table[g_key]
     #   7. return Factor(variables, table)
-    raise NotImplementedError   # <-- TODO: delete this line and write your code here
+    variables = f.variables + tuple(v for v in g.variables if v not in f.variables)
+    table = {}
+
+    for values in itertools.product([True, False], repeat = len(variables)):
+        a = dict(zip(variables, values))
+
+        f_key = tuple(a[v] for v in f.variables)
+        g_key = tuple(a[v] for v in g.variables)
+
+        table[values] = f.table[f_key] * g.table[g_key]
+
+    return Factor(variables, table)
 
 
 def sum_out(var, f):
@@ -216,7 +245,15 @@ def sum_out(var, f):
     #          key = values[:i] + values[i + 1:]
     #          table[key] = table.get(key, 0.0) + p
     #   4. return Factor(variables, table)
-    raise NotImplementedError   # <-- TODO: delete this line and write your code here
+    i = f.variables.index(var)
+    variables = f.variables[:i] + f.variables[i + 1:]
+    table={}
+
+    for values, p in f.table.items():
+        key = values[:i] + values[i+1:]
+        table[key] = table.get(key, 0.0) + p
+
+    return Factor(variables, table)
 
 
 def elimination_ask(net, query, evidence, order=None):
@@ -271,8 +308,18 @@ def sum_out_all_but(query, f):
 # =============================================================================
 ANSWER_Q6 = """
 (a)
+    With both Ear and Whiskers reporting a rattle, P(Ghost | Ear, Whiskers) is 0.595. When we also know that a
+    fruit is bouncing nearby, P(Ghost | Ear, Whiskers, Furit) drops to 0.260. This happens because the fruit
+    provides antoher possible cause for the rattle, so the sensor readings are less convinving evidence of a ghost.
+    Ghost and Fruit are independent before observing the sensor readings, but the readings connect their possible causes
+    through the shared Rattle varaible.
 
 (b)
+    When the Energizer is eliminated first, the biggest facor has 8,192 rows and after running it, it took about 112.1 ms.
+    When the Energizer is eliminated last, the biggest factor is only 8 rows, taking about 0.4 ms. Both orders
+    give the P(Glow1 | Seen2) = 0.4827. Eliminated the Energizer first forces its many Glow children to be combined
+    into one large factor before it can be summed out. As a rule of thumb to pick an order, eliminated the variables
+    with few connections first to keep the intermediate factors samll.
 
 """
 
