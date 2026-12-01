@@ -4,11 +4,11 @@ PART 4   Ghost hunt: where is the invisible ghost?          AIMA 4e §13.2 - 13.
 Questions Q7, Q8 (29 points: 20 checked by the autograder, 9 written)
 
 YOUR TODO LIST FOR THIS PART (do them in order)
-    [ ] Task 4.1   write sensor_likelihood()               Q7    8 points
-    [ ] Task 4.2   write observe()                         Q8   12 points
-    [ ] Task 4.3   run this file:      python part4_ghost_hunt.py     (the game window opens)
+    [x] Task 4.1   write sensor_likelihood()               Q7    8 points
+    [x] Task 4.2   write observe()                         Q8   12 points
+    [x] Task 4.3   run this file:      python part4_ghost_hunt.py     (the game window opens)
                    check your points:  python autograder.py -p 4      (goal: 20/20)
-    [ ] Task 4.4   write your answer in ANSWER_Q8           Q8    9 points (written)
+    [x] Task 4.4   write your answer in ANSWER_Q8           Q8    9 points (written)
     This is the last part. When you are done:  python autograder.py   (your total)
 
 HOW TO FIND YOUR WORK
@@ -98,6 +98,8 @@ WHAT YOU WILL SEE
     likely square. Press H to show where the ghost really is.
 """
 from pacman import DETECTOR, NEAR_DISTANCE, GhostEnv, HuntAgent, blind_observe, Lane, run_phase, finish, setup, run
+from part1_tables import normalize
+from part2_network import node_probability
 
 
 # =============================================================================
@@ -133,16 +135,20 @@ from pacman import DETECTOR, NEAR_DISTANCE, GhostEnv, HuntAgent, blind_observe, 
 #   Bayes' rule to turn it around.
 # =============================================================================
 def sensor_likelihood(near, ear, whiskers):
-    # TODO Task 4.1  Steps:
-    #   1. helper:  def p(var, value, key):  p_true = DETECTOR[var]["cpt"][key]
-    #                                        return p_true if value else 1 - p_true
-    #   2. total = 0.0
-    #      for fruit in (True, False):
-    #          for rattle in (True, False):
-    #              total += p("Fruit", fruit, ()) * p("Rattle", rattle, (near, fruit))
-    #                       * p("Ear", ear, (rattle,)) * p("Whiskers", whiskers, (rattle,))
-    #   3. return total
-    raise NotImplementedError   # <-- TODO: delete this line and write your code here
+    # Ghost is fixed by near. Sum over the four possible Fruit and Rattle combinations which is the correct way for this to get done.
+    likelihood = 0.0
+    for fruit in (True, False):
+        fruit_probability = node_probability(DETECTOR, "Fruit", fruit, {})
+        for rattle in (True, False):
+            rattle_probability = node_probability(
+                DETECTOR, "Rattle", rattle, {"Ghost": near, "Fruit": fruit}
+            )
+            # Given a  Rattle, the two sensor readings are independent only conditionally.
+            sensor_parents = {"Rattle": rattle}
+            ear_probability = node_probability(DETECTOR, "Ear", ear, sensor_parents)
+            whiskers_probability = node_probability(DETECTOR, "Whiskers", whiskers, sensor_parents)
+            likelihood += fruit_probability * rattle_probability * ear_probability * whiskers_probability
+    return likelihood
 
 
 # =============================================================================
@@ -173,15 +179,19 @@ def sensor_likelihood(near, ear, whiskers):
 #   every change of color you see is this function running.
 # =============================================================================
 def observe(belief, env, pacman, ear, whiskers):
-    # TODO Task 4.2  Steps:
-    #   1. new = {}
-    #   2. for square, p in belief.items():
-    #          if square == pacman:  new[square] = 0.0
-    #          else:                 near = env.maze_distance(pacman, square) <= NEAR_DISTANCE
-    #                                new[square] = p * sensor_likelihood(near, ear, whiskers)
-    #   3. total = sum(new.values())
-    #   4. return a NEW dict with every value of new divided by total
-    raise NotImplementedError   # <-- TODO: delete this line and write your code here
+    # Every square in the distance group has the same sensor chance.
+    likelihood = {near: sensor_likelihood(near, ear, whiskers) for near in (True, False)}
+    weighted_belief = {}
+    for square, prior in belief.items():
+        if square == pacman:
+            # The game would have ended if the ghost was on this square.
+            weighted_belief[square] = 0.0
+            continue
+        near = env.maze_distance(pacman, square) <= NEAR_DISTANCE
+        weighted_belief[square] = prior * likelihood[near]
+
+    # Normalize the weighted probabilities for the next time/reading.
+    return normalize(weighted_belief)
 
 
 # =============================================================================
@@ -208,10 +218,32 @@ def observe(belief, env, pacman, ear, whiskers):
 # =============================================================================
 ANSWER_Q8 = """
 (a)
+    13.24 is the likelihood ratio for when both sensors report a rattle, and 0.13 is the likelihood ratio for when both
+    sensors are quiet.
 
 (b)
+    Pac-Man averaged 44.1 moves with sensors and 59.5 moves without them. After the Ear
+    reports a rattle, nearby squares brighten in clusters that follow the corridors.
+    The reading boosts squares within two walking steps relative to farther squares,
+    and walls and previously cleared squares can break up the cluster. At move 6 of
+    the first game, the brightest squares were two steps away along separate corridors.
+
+    pacman avg 44.1 moves with sensors, 59.5 moves without sensors and after the Ear reports a rattle,
+    nearby squares brighten in clusters that follow the corridors. readings increade squares within thwo
+    walking steps from farther squares.
 
 (c)
+    When the game continues after a move, Pac-Man can rule out the square it just reached.
+    Without sensors, the remaining possible squares stay equally likely, so each move
+    can eliminate only one candidate. A sensor reading can shift the odds for several
+    squares at once. The agent without sensors still caught all 20 ghosts by continuing
+    to search the maze.
+
+    when the game continues after a move, pacman can say no to the square that it just reached
+    and without sensors, the remaining possible squares stay equally likely,
+    so each move can eliminate only one candidate.
+
+
 
 """
 
