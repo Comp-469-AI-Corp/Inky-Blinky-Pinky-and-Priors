@@ -149,7 +149,25 @@ def enumeration_ask(net, query, evidence):
     #              total += joint_probability(net, story)
     #          remember total for q_value
     #   3. divide both totals by their sum and return {True: ..., False: ...}
-    raise NotImplementedError   # <-- TODO: delete this line and write your code here
+    hidden = [v for v in net if v != query and v not in evidence]
+    totals = {}
+    
+    for q_value in (True, False):
+        total = 0.0
+    
+        for values in itertools.product([True, False], repeat=len(hidden)):
+            story = dict(evidence)
+            story.update(zip(hidden, values))
+            story[query] = q_value
+
+            total+= joint_probability(net, story)
+
+        totals[q_value] = total
+
+    z = totals[True] + totals[False]
+
+    return {True: totals[True] / z, False:totals[False] / z}
+
 
 
 # =============================================================================
