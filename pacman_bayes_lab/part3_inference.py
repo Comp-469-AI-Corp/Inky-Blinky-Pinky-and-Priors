@@ -222,7 +222,18 @@ def multiply(f, g):
     #   5.     f_key = tuple(a[v] for v in f.variables)    and the same for g_key
     #   6.     table[values] = f.table[f_key] * g.table[g_key]
     #   7. return Factor(variables, table)
-    raise NotImplementedError   # <-- TODO: delete this line and write your code here
+    variables = f.variables + tuple(v for v in g.variables if v not in f.variables)
+    table = {}
+
+    for values in itertools.product([True, False], repeat = len(variables)):
+        a = dict(zip(variables, values))
+
+        f_key = tuple(a[v] for v in f.variables)
+        g_key = tuple(a[v] for v in g.variables)
+
+        table[values] = f.table[f_key] * g.table[g_key]
+
+    return Factor(variables, table)
 
 
 def sum_out(var, f):
@@ -234,7 +245,15 @@ def sum_out(var, f):
     #          key = values[:i] + values[i + 1:]
     #          table[key] = table.get(key, 0.0) + p
     #   4. return Factor(variables, table)
-    raise NotImplementedError   # <-- TODO: delete this line and write your code here
+    i = f.variables.index(var)
+    variables = f.varaibles[:i] + f.variables[i + 1:]
+    table={}
+
+    for values, p in f.table.items():
+        key = values[:i] + values[i+1:]
+        table[key] = table.get(key, 0.0) + p
+
+    return Factor(variables, table)
 
 
 def elimination_ask(net, query, evidence, order=None):
